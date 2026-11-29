@@ -49,7 +49,7 @@ public class AutoPath1 extends LinearOpMode {
 
     // NOTE: Adjust coordinates so X and Y stay at least ~8-9" inside [0, 144] to avoid wall hits!
     private final Pose start  = poseFactory.of(56.0, 9.0, 90.0);
-    private final Pose path1  = poseFactory.of(10.0, 10.0, -174.6);   // Pulled in from (0.46, 2.75)
+    private final Pose point1 = poseFactory.of(10.0, 10.0, -174.6);   // Pulled in from (0.46, 2.75)
     private final Pose point2 = poseFactory.of(56.5, 134.0, 67.4);    // Pulled in from Y=137.56 (Garden pickup)
     private final Pose point3 = poseFactory.of(47.1, 134.0, 0.0);     // Pulled in from Y=135.93 (Shoot)
     private final Pose point4 = poseFactory.of(56.7, 134.0, -174.4);  // Pulled in from Y=136.86 (Flower load)
@@ -200,11 +200,11 @@ public class AutoPath1 extends LinearOpMode {
     }
 
     public Path path1() {
-        return Paths.line(start, path1).tangent();
+        return Paths.line(start, point1).tangent();
     }
 
     public Path path2() {
-        return Paths.line(path1, point2).tangent();
+        return Paths.line(point1, point2).tangent();
     }
 
     public Path path3() {
