@@ -1,15 +1,15 @@
-package org.firstinspires.ftc.teamcode;
+package org.firstinspires.ftc.teamcode.opmodes.teleop;
 
 import com.pedropathing.api.Paths;
 import com.pedropathing.api.PoseFactory;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.follower.ManualDrive;
 import com.pedropathing.math.Pose;
-import com.pedropathing.math.Vector2D;
 import com.qualcomm.hardware.limelightvision.LLResult;
 import com.qualcomm.hardware.limelightvision.Limelight3A;
 import com.qualcomm.hardware.lynx.LynxModule;
 import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
+import org.firstinspires.ftc.teamcode.PoseStorage;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import java.util.List;
 import com.pedropathing.drivetrain.DrivePowers;
@@ -56,7 +56,10 @@ public class ExperimentalTeleOp extends OpMode{
             hub.setBulkCachingMode(LynxModule.BulkCachingMode.MANUAL);
         }
         follower = Constants.create(hardwareMap);
-        follower.setPose(PoseStorage.currentPose);
+        Pose startPose = (PoseStorage.currentPose != null)
+                ? PoseStorage.currentPose
+                : poseFactory.of(0.0, 0.0, 0.0);
+        follower.setPose(startPose);
         limelight = hardwareMap.get(Limelight3A.class, "os");
         limelight.pipelineSwitch(0);
         limelight.start();

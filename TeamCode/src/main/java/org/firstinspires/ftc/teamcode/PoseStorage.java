@@ -5,5 +5,5 @@ import com.pedropathing.math.Pose;
 
 public class PoseStorage {
     // Defaults to your Auton start pose if TeleOp is run standalone without Auton first
-    public static Pose currentPose = PoseFactory.degrees().of(56, 8, 90);
+    public static Pose currentPose = PoseFactory.degrees().of(0, 0, 0);
 }
