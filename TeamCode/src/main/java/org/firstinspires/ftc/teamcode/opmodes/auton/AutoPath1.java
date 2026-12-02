@@ -49,13 +49,13 @@ public class AutoPath1 extends LinearOpMode {
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
     // NOTE: Adjust coordinates so X and Y stay at least ~8-9" inside [0, 144] to avoid wall hits!
-    private final Pose start  = poseFactory.of(56.0, 9.0, 90.0);
-    private final Pose point1 = poseFactory.of(10.0, 10.0, -174.6);   // Pulled in from (0.46, 2.75)
-    private final Pose point2 = poseFactory.of(56.5, 134.0, 67.4);    // Pulled in from Y=137.56 (Garden pickup)
-    private final Pose point3 = poseFactory.of(47.1, 134.0, 0.0);     // Pulled in from Y=135.93 (Shoot)
-    private final Pose point4 = poseFactory.of(56.7, 134.0, -174.4);  // Pulled in from Y=136.86 (Flower load)
+    private final Pose start  = poseFactory.of(56.0, 9.0, 0.0);
+    private final Pose point1 = poseFactory.of(10.0, 10.0, -90.0);   // Pulled in from (0.46, 2.75)
+    private final Pose point2 = poseFactory.of(56.5, 134.0, 90.0);    // Pulled in from Y=137.56 (Garden pickup)
+    private final Pose point3 = poseFactory.of(47.1, 134.0, 90.0);     // Pulled in from Y=135.93 (Shoot)
+    private final Pose point4 = poseFactory.of(56.7, 134.0, 90);  // Pulled in from Y=136.86 (Flower load)
     private final Pose point5 = poseFactory.of(10.0, 46.9, 60.2);     // Pulled in from X=5.11 (Shoot)
-    private final Pose point6 = poseFactory.of(54.8, 10.0, 141.7);    // Pulled in from Y=7.64 (Flower load)
+    private final Pose point6 = poseFactory.of(56.0, 9.0, 0.0);    // Pulled in from Y=7.64 (Flower load)
     private final Pose point7 = poseFactory.of(10.0, 98.0, -60.4);    // Pulled in from X=3.52 (Shoot)
 
     // --- REUSABLE MECHANISM COMMANDS ---
@@ -106,37 +106,60 @@ public class AutoPath1 extends LinearOpMode {
     public Command autoRoutine() {
         return sequential(
                 // Example: Drive path1 while pre-spinning the launcher in parallel!
-                parallel(
-                        follow(follower, path1()),
-                        startLauncherSpinUp()
-                ),
 
                 // Fire preloaded pollen for 3.0 seconds once at path1
                 firePollen(3.0),
                 stopLauncher(),
+                parallel(
+                        follow(follower, path1()),
+                        setIntakePower(1.0)
+                ),
+
+                setIntakePower(0.0)/*,
 
                 // Example: Turn on intake while driving path2 to collect more elements
                 parallel(
                         follow(follower, path2()),
-                        setIntakePower(1.0)
-                ),
-                setIntakePower(0.0),
-
-                // Continue remaining paths (insert firePollen(3.0) / setIntakePower(...) at your scoring & pickup points!)
-                follow(follower, path3()),
-                follow(follower, path4()),
-
-                parallel(
-                        follow(follower, path5()),
                         startLauncherSpinUp()
                 ),
                 firePollen(3.0),
                 stopLauncher(),
 
-                follow(follower, path6()),
-                follow(follower, path7())
+                // Continue remaining paths (insert firePollen(3.0) / setIntakePower(...) at your scoring & pickup points!)
+                parallel(
+                        follow(follower, path3()),
+                        setIntakePower(1.0)
+                ),
+                setIntakePower(0.0),
+
+                parallel(
+                    follow(follower, path4()),
+                    startLauncherSpinUp()
+                ),
+
+                firePollen(3.0),
+                stopLauncher(),
+
+
+                parallel(
+                        follow(follower, path5()),
+                        setIntakePower(1.0)
+                ),
+
+                setIntakePower(0.0),
+
+                parallel(
+                        follow(follower, path6()),
+                        startLauncherSpinUp()
+                ),
+                firePollen(3.0),
+                stopLauncher(),
+
+
+                follow(follower, path7()) */
         );
     }
+
 
     @Override
     public void runOpMode() {
@@ -173,6 +196,8 @@ public class AutoPath1 extends LinearOpMode {
         intake.setPower(0);
         leftIntakeServo.setPower(0);
         rightIntakeServo.setPower(0);
+
+        launcher.setVelocity(LAUNCHER_TARGET_VELOCITY);
 
         waitForStart();
         schedule(autoRoutine());
