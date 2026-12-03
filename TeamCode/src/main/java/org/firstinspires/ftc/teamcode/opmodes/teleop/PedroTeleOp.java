@@ -337,8 +337,10 @@ public class PedroTeleOp extends OpMode {
         boolean fireHeld = gamepad1.x || gamepad2.x;
         boolean readyToFire = mech.isLauncherReady() && (!autoMode || inPosition());
 
-        // Little buzz on gamepad 2 the moment it's OK to shoot.
+        // Little buzz on BOTH gamepads the moment it's OK to shoot
+        // (so it works with one driver or two).
         if (readyToFire && !wasReadyToFire) {
+            gamepad1.rumble(120);
             gamepad2.rumble(120);
         }
         wasReadyToFire = readyToFire;

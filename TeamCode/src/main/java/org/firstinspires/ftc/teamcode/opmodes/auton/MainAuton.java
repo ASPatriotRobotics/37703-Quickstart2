@@ -56,7 +56,7 @@ import java.util.List;
  *  Check every path in the visualizer by watching the ROBOT OUTLINE, not the path line.
  * ============================================================================================
  */
-@Autonomous(name = "Main Auton (Pedro)", group = "Competition", preselectTeleOp = "Experimental")
+@Autonomous(name = "Main Auton (Pedro)", group = "Competition", preselectTeleOp = "Pedro TeleOp")
 public class MainAuton extends LinearOpMode {
 
     // ---------------- STAGE SWITCHES ----------------
