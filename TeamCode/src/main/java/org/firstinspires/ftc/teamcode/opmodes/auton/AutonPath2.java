@@ -29,8 +29,8 @@ public class AutonPath2 extends LinearOpMode {
     private final Pose begin = poseFactory.of(55.7828, 7.6623, -90);
     private final Pose startToGarden = poseFactory.of(9, 8, 180);
     private final Pose gardenToLeftSide = poseFactory.of(58, 136, 69.0525);
-    private final Pose gardenToLeftSideSegment1Start = poseFactory.of(58, 136, 0);
-    private final Pose gardenToLeftSideSegment1End = poseFactory.of(36, 78, 0);
+    private final Pose gardenToLeftSideSegment1Start = poseFactory.of(58, 136, 69.0525);
+    private final Pose gardenToLeftSideSegment1End = poseFactory.of(36, 78, 69.0525);
 
     // Autonomous routine
     public Command autoRoutine() {
