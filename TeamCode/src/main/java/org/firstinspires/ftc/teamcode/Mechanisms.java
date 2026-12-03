@@ -64,7 +64,7 @@ public class Mechanisms {
     // ---------------- FEEDING (live-tunable) ----------------
     public static double WINDMILL_FEED_POWER = -1.0;
     public static double INTAKE_ASSIST_WHILE_FEEDING = 0.5;
-    public static double FIRE_SECONDS = 3.0;  // shorten once you know how fast a full hopper empties
+    public static double FIRE_SECONDS = 3.5;  // shorten once you know how fast a full hopper empties
 
     // ---------------- HARDWARE ----------------
     public final DcMotor intake;

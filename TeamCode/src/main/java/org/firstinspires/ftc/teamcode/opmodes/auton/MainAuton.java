@@ -60,7 +60,7 @@ import java.util.List;
 public class MainAuton extends LinearOpMode {
 
     // ---------------- STAGE SWITCHES ----------------
-    private static final boolean STAGE_B_ENABLED = false;  // top flower
+    private static final boolean STAGE_B_ENABLED = true;  // top flower
     private static final boolean STAGE_C_ENABLED = false;  // left-wall flower
 
     // ---------------- TIME BUDGET (seconds) — replace with measured times ----------------
@@ -72,8 +72,11 @@ public class MainAuton extends LinearOpMode {
 
     // ---------------- TIMING AT PICKUPS ----------------
     // (Launcher speeds, fire time, and feeding live in Mechanisms.java, tunable from FTC Dashboard.)
-    private static final long GARDEN_SWEEP_EXTRA_MS = 500; // intake keeps running after the sweep
-    private static final long FLOWER_LOAD_MS = 1000;       // time at a flower with intake running
+    private static final long GARDEN_SWEEP_EXTRA_MS = 1500; // intake keeps running after the sweep
+    // Robot CENTER height (y) for the garden sweep. 8.0 = robot side touching the bottom wall
+    // (16" robot). Lower = intake closer to the pollen. TUNE: try 8.5, then 8.25 if still missing.
+    private static final double GARDEN_LANE_Y = 7.5;
+    private static final long FLOWER_LOAD_MS = 2000;       // time at a flower with intake running
 
     // ---------------- MENU OPTIONS ----------------
     private static final int[] DELAY_CHOICES_MS = {0, 3000, 5000};
@@ -87,16 +90,26 @@ public class MainAuton extends LinearOpMode {
     private final Pose start          = pf.of(55.78, 7.66, -90);
     // Back straight off the wall 7" BEFORE turning: a 16" square robot needs ~11.3" to spin.
     private final Pose offWall        = pf.of(55.78, 14.5, -90);
-    // Line up behind the row of 4 pollen (along the bottom wall, near the left corner).
+    // Finish the turn here, still far enough from the wall to spin safely.
     private final Pose gardenApproach = pf.of(26, 13, 180);
-    // Sweep left through the row with the intake on. No turning near the wall.
-    private final Pose gardenSweep    = pf.of(9, 9, 180);
+    // Slide straight down to the wall lane BEFORE the intake reaches the pollen (x ~2-10),
+    // so the whole sweep runs along the wall. Front of robot is at x = 22 - 8 = 14 here.
+    private final Pose gardenLineUp   = pf.of(22, GARDEN_LANE_Y, 180);
+    // Sweep left through the row with the intake on, staying in the wall lane.
+    private final Pose gardenSweep    = pf.of(9, GARDEN_LANE_Y, 180);
     // Waypoint above/left of the hive's non-traversable barrier (x ~47-50, y ~51-93).
     private final Pose waypoint       = pf.of(32, 105, 180);
     // Top launch: front up, rear down at the hive. Clear of the top-wall flower (x ~44-51).
     private final Pose topLaunch      = pf.of(62, 132, 90);
     // Top-wall flower: strafe left from topLaunch; intake (front) faces the flower. TUNE y on the field.
-    private final Pose topFlower      = pf.of(47, 130, 90);
+    private final Pose topFlower      = pf.of(45, 127, 90);
+    // Stage B arcs: a point straight BELOW the flower, so the robot drives straight in and backs
+    // straight out instead of sliding sideways into the flower base. Built from topFlower, so
+    // tuning topFlower moves it too. FLOWER_BACKOFF = how far below (bigger = longer straight run).
+    private static final double FLOWER_BACKOFF = 11;
+    private final Pose belowFlower    = pf.of(topFlower.x(), topFlower.y() - FLOWER_BACKOFF, 90);
+    // Second control point: down and in from topLaunch, so leaving/arriving at launch backs off the wall first.
+    private final Pose besideLaunch   = pf.of(topLaunch.x() - 4, topLaunch.y() - 12, 90);
     // Left-wall flower: intake faces the left wall. TUNE x on the field.
     private final Pose leftFlower     = pf.of(13, 48, 180);
     // Park: only a corner inside the red zone (x 0-10.5, y 96-121), ~4.5" deep x 6" along the wall.
@@ -107,13 +120,17 @@ public class MainAuton extends LinearOpMode {
     // ---------------- PATHS ----------------
     private Path startToOffWall()          { return Paths.line(start, offWall).constant(start); }
     private Path offWallToGardenApproach() { return Paths.line(offWall, gardenApproach).linear(offWall, gardenApproach); }
-    private Path gardenSweepPath()         { return Paths.line(gardenApproach, gardenSweep).constant(gardenSweep); }
+    private Path approachToLineUp()        { return Paths.line(gardenApproach, gardenLineUp).constant(gardenApproach); }
+    private Path gardenSweepPath()         { return Paths.line(gardenLineUp, gardenSweep).constant(gardenSweep); }
     private Path gardenToWaypoint()        { return Paths.line(gardenSweep, waypoint).constant(waypoint); }
     // Finish the 90-degree turn by 70% of the path, so the robot arrives settled and aimed.
     private Path waypointToTopLaunch()     { return Paths.line(waypoint, topLaunch).linear(waypoint, topLaunch, 0.7); }
 
-    private Path topLaunchToFlower()       { return Paths.line(topLaunch, topFlower).constant(topLaunch); }
-    private Path topFlowerToLaunch()       { return Paths.line(topFlower, topLaunch).constant(topLaunch); }
+    // A Bezier curve LEAVES heading toward its first control point and ARRIVES coming from its last one.
+    // In:  leaves toward besideLaunch (down, off the wall), arrives from belowFlower (straight up into the flower).
+    private Path topLaunchToFlower()       { return Paths.curve(topLaunch, besideLaunch, belowFlower, topFlower).constant(topLaunch); }
+    // Out: leaves toward belowFlower (straight back out of the flower), arrives at launch from besideLaunch.
+    private Path topFlowerToLaunch()       { return Paths.curve(topFlower, belowFlower, besideLaunch, topLaunch).constant(topLaunch); }
 
     // Through the waypoint again: a straight line from topLaunch to leftFlower would graze the barrier.
     private Path topLaunchToWaypoint()     { return Paths.line(topLaunch, waypoint).linear(topLaunch, waypoint, 0.7); }
@@ -124,6 +141,12 @@ public class MainAuton extends LinearOpMode {
         Pose to = parkTopCorner ? parkTop : parkBottom;
         // No turning: the robot is square, so the zone overlap is the same whichever way it faces,
         // and turning while passing the top-wall flower would swing a corner into it.
+        if (from == Location.TOP_LAUNCH && parkTopCorner) {
+            // A straight line from topLaunch to the top corner skims the flower base, so dip
+            // UNDER the flower: the curve bends toward this control point, 17" below the flower.
+            Pose underFlower = pf.of(topFlower.x(), topFlower.y() - 17, 90);
+            return Paths.curve(fromPose, underFlower, to).constant(fromPose);
+        }
         return Paths.line(fromPose, to).constant(fromPose);
     }
 
@@ -140,6 +163,7 @@ public class MainAuton extends LinearOpMode {
                 follow(follower, startToOffWall()),
                 follow(follower, offWallToGardenApproach()),
                 mech.intakeCmd(1.0),
+                follow(follower, approachToLineUp()),
                 follow(follower, gardenSweepPath()),
                 waitMs(GARDEN_SWEEP_EXTRA_MS),
                 mech.intakeCmd(0.0),
