@@ -13,6 +13,7 @@ import com.qualcomm.hardware.limelightvision.Limelight3A;
 import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.Range;
 
 import org.firstinspires.ftc.teamcode.LaunchRoutePlanner;
@@ -30,8 +31,10 @@ import java.util.List;
  *  DRIVER 1 (gamepad 1) — moves the robot
  *    Left stick ........ drive (field-centric)       Right stick X ... turn
  *    Right bumper ...... slow mode (hold)
- *    D-pad UP .......... auto-drive to TOP launch spot, then hold it
- *    D-pad DOWN ........ auto-drive to BOTTOM launch spot, then hold it
+ *    D-pad UP .......... auto-drive to the LEFT launch spot, then hold it
+ *    D-pad DOWN ........ auto-drive to the RIGHT launch spot, then hold it
+ *    (LEFT / RIGHT = as seen from our driver wall. In the code, TOP_LAUNCH = LEFT spot,
+ *     BOTTOM_LAUNCH = RIGHT spot: the visualizer's top/bottom.)
  *    Any stick ......... cancel auto-drive / hold, back to manual
  *    Left bumper ....... (manual only) turn toward OUR hive cell's AprilTags (Limelight)
  *
@@ -58,9 +61,9 @@ public class PedroTeleOp extends OpMode {
 
     // ---------------- LAUNCH SPOTS (same as MainAuton; tune on the real field) ----------------
     private static final PoseFactory PF = PoseFactory.degrees();
-    // Top side: front up, rear (launcher) down at the hive.
+    // LEFT spot (visualizer top): front faces the LEFT wall, rear (launcher) at the hive.
     public static Pose TOP_LAUNCH = PF.of(62, 132, 90);
-    // Bottom side: front down, rear up at the hive. A few inches off the wall so it can turn.
+    // RIGHT spot (visualizer bottom): front faces the RIGHT wall, rear at the hive. Off the wall so it can turn.
     public static Pose BOTTOM_LAUNCH = PF.of(56, 14, -90);
     // Where the robot is when it's pressed into the auton start spot (for the BACK pose reset).
     public static Pose RESET_POSE = PF.of(55.78, 7.66, -90);
@@ -71,10 +74,10 @@ public class PedroTeleOp extends OpMode {
 
     // ---------------- APRILTAG CLUSTERS (from the official cluster stickers) ----------------
     // Each HIVE CELL has 4 tags on its underside, named for the side of the field it is on.
-    // Visualizer: TOP = scoring-table side, BOTTOM = audience side.
+    // Visualizer: TOP = scoring-table side = drivers' LEFT; BOTTOM = audience side = drivers' RIGHT.
     // In our shared coordinates (field rotated 180), the cell we shoot from each spot depends
     // on the alliance:
-    //                          code BOTTOM spot (starts up)      code TOP spot
+    //                          RIGHT spot (starts up)            LEFT spot
     //   RED  alliance:         RED AUDIENCE  34-37               RED SCORING   30-33
     //   BLUE alliance:         BLUE SCORING  42-45               BLUE AUDIENCE 38-41
     private static final int[] RED_SCORING   = {30, 31, 32, 33};
@@ -128,15 +131,24 @@ public class PedroTeleOp extends OpMode {
         // Alliance pick (either gamepad): D-pad LEFT = RED, D-pad RIGHT = BLUE.
         // (Not B/X: Start+B assigns gamepad 2 and would silently pick red.)
         // Only the AprilTag aiming uses the alliance.
-        if (gamepad1.dpad_left || gamepad2.dpad_left) redAlliance = true;
-        if (gamepad1.dpad_right || gamepad2.dpad_right) redAlliance = false;
+        if (gamepad1.dpad_left || gamepad2.dpad_left) redAlliance = false;
+        if (gamepad1.dpad_right || gamepad2.dpad_right) redAlliance = true;
 
         Pose p = PoseStorage.currentPose;
         telemetry.addLine("=== PEDRO TELEOP ===");
         telemetry.addData(">>> ALLIANCE", "%s   (D-pad left = red, right = blue)", redAlliance ? "RED" : "BLUE");
         telemetry.addData("Starting pose", "x %.1f  y %.1f  h %.0f", p.x(), p.y(), Math.toDegrees(p.heading()));
-        telemetry.addLine("If auton did NOT just run, this pose is probably wrong:");
-        telemetry.addLine("press the robot into its auton start spot and hit BACK after start.");
+        telemetry.addData("Pose hand-off", PoseStorage.describe());
+
+        if(gamepad1.y) {
+            follower.setPose(RESET_POSE);
+            PoseStorage.currentPose = RESET_POSE;
+        }
+        telemetry.addLine("Not coming from auton?  Press the robot into its auton");
+        telemetry.addLine("start spot and press Y.  (In play, HOLD Y for 1 s.)");
+
+//        telemetry.addLine("If auton did NOT just run, this pose is probably wrong:");
+//        telemetry.addLine("press the robot into its auton start spot and hit BACK after start.");
         telemetry.addData("Limelight", limelight != null ? "found" : "NOT configured (aim disabled)");
     }
 
@@ -158,7 +170,7 @@ public class PedroTeleOp extends OpMode {
         handleLauncher();
         handleIntakeAndFiring();
 
-        PoseStorage.currentPose = follower.pose();
+        PoseStorage.save( follower.pose(), "PedroTeleOp");
         showTelemetry();
     }
 
@@ -175,9 +187,9 @@ public class PedroTeleOp extends OpMode {
 
         // One-button auto-drive.
         if (gamepad1.dpadUpWasPressed()) {
-            startAutoDrive(TOP_LAUNCH, "TOP");
+            startAutoDrive(TOP_LAUNCH, "LEFT");
         } else if (gamepad1.dpadDownWasPressed()) {
-            startAutoDrive(BOTTOM_LAUNCH, "BOTTOM");
+            startAutoDrive(BOTTOM_LAUNCH, "RIGHT");
         }
 
         // Touching a stick always takes control back.
@@ -251,10 +263,10 @@ public class PedroTeleOp extends OpMode {
         // tags; an upside-down cell's tags face away. This is a good hint, not a guarantee.)
         if (bottomCount > 0 && bottomCount >= topCount) {
             aimTx = bottomSum / bottomCount;
-            cellInView = "BOTTOM-spot cell (" + bottomCount + "/4 tags)";
+            cellInView = "RIGHT-spot cell (" + bottomCount + "/4 tags)";
         } else if (topCount > 0) {
             aimTx = topSum / topCount;
-            cellInView = "TOP-spot cell (" + topCount + "/4 tags)";
+            cellInView = "LEFT-spot cell (" + topCount + "/4 tags)";
         }
     }
 
@@ -300,14 +312,29 @@ public class PedroTeleOp extends OpMode {
         }
     }
 
+    private final ElapsedTime yHeldTimer = new ElapsedTime();
+    private boolean resetDoneThisHold = false;
     /** BACK: tell Pedro the robot is sitting exactly at the auton start spot. */
     private void handlePoseReset() {
-        if (gamepad1.backWasPressed()) {
+        if(!gamepad1.y){
+            yHeldTimer.reset();
+            resetDoneThisHold = false;
+        }
+        boolean yLongPress = gamepad1.y && !resetDoneThisHold && yHeldTimer.seconds() > 1.0;
+        if(yLongPress || gamepad1.backWasPressed()){
+            resetDoneThisHold = true;
             follower.setPose(RESET_POSE);
             autoMode = false;
             routeMessage = "Pose reset to auton start spot";
-            gamepad1.rumble(150);
+            gamepad1.rumble(300);
         }
+
+//        if (gamepad1.backWasPressed()) {
+//            follower.setPose(RESET_POSE);
+//            autoMode = false;
+//            routeMessage = "Pose reset to auton start spot";
+//            gamepad1.rumble(150);
+//        }
     }
 
     /** True when holding the launch spot within the tolerances. */
