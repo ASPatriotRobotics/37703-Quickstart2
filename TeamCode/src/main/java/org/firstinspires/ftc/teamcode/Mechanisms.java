@@ -65,6 +65,9 @@ public class Mechanisms {
     public static double WINDMILL_FEED_POWER = -1.0;
     public static double INTAKE_ASSIST_WHILE_FEEDING = 0.5;
     public static double FIRE_SECONDS = 3.5;  // shorten once you know how fast a full hopper empties
+    // When the driver REVERSES the intake, the windmill turns backwards too, at this fraction of the
+    // trigger (1.0 = as hard as the trigger is pulled, 0 = windmill stays still).
+    public static double WINDMILL_REVERSE_SCALE = 1.0;
 
     // ---------------- HARDWARE ----------------
     public final DcMotor intake;
@@ -99,6 +102,20 @@ public class Mechanisms {
         intake.setPower(power);
         leftIntakeServo.setPower(power);
         rightIntakeServo.setPower(power);
+    }
+
+    /**
+     * Driver-controlled intake (TeleOp triggers). Same as setIntake, plus: when the intake runs in
+     * REVERSE (power below 0), the windmill turns BACKWARDS too, opposite its firing direction,
+     * so jammed pieces come back out. Otherwise the windmill is left alone (stopped unless firing).
+     */
+    public void setIntakeManual(double power) {
+        setIntake(power);
+        if (power < 0) {
+            // power is negative, so power * WINDMILL_FEED_POWER has the OPPOSITE sign of the feed:
+            // feed -1.0 and trigger -0.8 give +0.8, i.e. backwards.
+            windmill.setPower(power * WINDMILL_FEED_POWER * WINDMILL_REVERSE_SCALE);
+        }
     }
 
     /** Sets the launcher's target speed (0 = off). Safe to call every loop. */

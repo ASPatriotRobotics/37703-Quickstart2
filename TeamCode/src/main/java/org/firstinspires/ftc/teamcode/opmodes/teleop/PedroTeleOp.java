@@ -377,7 +377,8 @@ public class PedroTeleOp extends OpMode {
         if (!feeding) {
             double intake = (gamepad1.right_trigger - gamepad1.left_trigger)
                     + (gamepad2.right_trigger - gamepad2.left_trigger);
-            mech.setIntake(Range.clip(intake, -1, 1));
+            // Reverse (left trigger) also runs the windmill backwards: see Mechanisms.setIntakeManual.
+            mech.setIntakeManual(Range.clip(intake, -1, 1));
         }
     }
 

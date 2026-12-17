@@ -129,7 +129,7 @@ public class ExperimentalTeleOp extends OpMode{
         boolean feeding = gamepad1.x && mech.isLauncherReady();
         mech.setFeeding(feeding);
         if (!feeding) {
-            mech.setIntake(gamepad1.right_trigger - gamepad1.left_trigger);
+            mech.setIntakeManual(gamepad1.right_trigger - gamepad1.left_trigger);
         }
         PoseStorage.currentPose = follower.pose();
         telemetry.addData("Launcher Vel", "%.0f / %.0f  %s", mech.getLauncherVelocity(), targetLauncherVel,

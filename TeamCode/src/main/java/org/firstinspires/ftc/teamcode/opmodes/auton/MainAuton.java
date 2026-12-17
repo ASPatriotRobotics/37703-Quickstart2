@@ -104,6 +104,24 @@ public class MainAuton extends LinearOpMode {
     private final Pose gardenSweep    = pf.of(9, GARDEN_LANE_Y, 180);
     // Waypoint on the drivers' side of the barrier, past its LEFT end (barrier x ~47-50, y ~51-93).
     private final Pose waypoint       = pf.of(32, 105, 180);
+
+    // ---------------- ROUTE TO THE LEFT LAUNCH SPOT ----------------
+    // true  = straight UNDER the hive, between its legs (stays on our half, away from the partner).
+    // false = the old wide route around the barrier through the waypoint (32, 105).
+    private static final boolean ROUTE_UNDER_HIVE = true;
+    // x of the CENTER of the opening between the hive legs. MEASURE ON THE FIELD and set it to
+    // the middle of the opening. The robot is 16" wide, so it fills x = LANE_X - 8 to LANE_X + 8.
+    // Limits: barrier inner face ~x 50, field mid-line x 72 (never cross it in auton).
+    private static final double LANE_X = 60;
+    // Speed limit (inches/second) only while passing between the legs, so a small error
+    // scrapes instead of slams. Raise it once the lane is proven.
+    private static final double HIVE_LANE_SPEED = 30;
+    // Pull off the wall after the sweep, still holding 180 (no turning near the wall).
+    private final Pose offGarden      = pf.of(28, 16, 180);
+    // Below the hive, already turned to 90 and lined up with the lane (hive starts ~y 51).
+    private final Pose belowHive      = pf.of(LANE_X, 30, 90);
+    // Above the hive (top ~y 98): the robot's back edge has cleared the legs here.
+    private final Pose aboveHive      = pf.of(LANE_X, 108, 90);
     // LEFT launch spot: front faces the LEFT wall, rear at the hive's LEFT side. Clear of the LEFT flower.
     private final Pose topLaunch      = pf.of(62, 132, 90);
     // LEFT flower (on the LEFT wall), toward the drivers from the LEFT launch spot. Intake faces it. TUNE on the field.
@@ -133,6 +151,12 @@ public class MainAuton extends LinearOpMode {
     private Path approachToLineUp()        { return Paths.line(gardenApproach, gardenLineUp).constant(gardenApproach); }
     private Path gardenSweepPath()         { return Paths.line(gardenLineUp, gardenSweep).constant(gardenSweep); }
     private Path gardenToWaypoint()        { return Paths.line(gardenSweep, waypoint).constant(waypoint); }
+    // Under-the-hive route: off the wall, turn in open space below the hive, straight up the lane.
+    private Path gardenToOffGarden()       { return Paths.line(gardenSweep, offGarden).constant(gardenSweep); }
+    private Path offGardenToBelowHive()    { return Paths.line(offGarden, belowHive).linear(offGarden, belowHive, 0.7); }
+    private Path throughHive()             { return Paths.line(belowHive, aboveHive).constant(belowHive)
+                                                  .with(Constants.foresightConfig.maxVelocityConstraint.at(HIVE_LANE_SPEED)); }
+    private Path aboveHiveToTopLaunch()    { return Paths.line(aboveHive, topLaunch).constant(topLaunch); }
     // Finish the 90-degree turn by 70% of the path, so the robot arrives settled and aimed.
     private Path waypointToTopLaunch()     { return Paths.line(waypoint, topLaunch).linear(waypoint, topLaunch, 0.7); }
 
@@ -181,11 +205,21 @@ public class MainAuton extends LinearOpMode {
                 waitMs(GARDEN_SWEEP_EXTRA_MS),
                 mech.intakeCmd(0.0),
 
-                // Around the barrier to the LEFT side, spinning up on the way.
-                follow(follower, gardenToWaypoint()),
-                parallel(
-                        follow(follower, waypointToTopLaunch()),
-                        mech.spinUp(Mechanisms.AUTON_VELOCITY)
+                // To the LEFT launch spot, spinning up on the way (see ROUTE_UNDER_HIVE).
+                ROUTE_UNDER_HIVE ? sequential(
+                        follow(follower, gardenToOffGarden()),
+                        follow(follower, offGardenToBelowHive()),
+                        follow(follower, throughHive()),
+                        parallel(
+                                follow(follower, aboveHiveToTopLaunch()),
+                                mech.spinUp(Mechanisms.AUTON_VELOCITY)
+                        )
+                ) : sequential(
+                        follow(follower, gardenToWaypoint()),
+                        parallel(
+                                follow(follower, waypointToTopLaunch()),
+                                mech.spinUp(Mechanisms.AUTON_VELOCITY)
+                        )
                 ),
                 mech.fire(Mechanisms.AUTON_VELOCITY),
                 mech.stopLauncher()
